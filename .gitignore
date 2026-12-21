@@ -1,0 +1,14 @@
+node_modules/
+tests/.pulse-*/
+.codex/
+.env
+.env.*
+auth.json
+config.toml
+*.log
+*.jsonl
+*.sqlite*
+*.tmp
+*.zip
+Thumbs.db
+.DS_Store

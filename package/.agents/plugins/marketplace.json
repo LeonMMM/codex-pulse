@@ -1,0 +1,10 @@
+{
+  "name": "pulse-local",
+  "interface": {"displayName": "Pulse 本地插件"},
+  "plugins": [{
+    "name": "codex-pulse",
+    "source": {"source":"local","path":"./plugins/codex-pulse"},
+    "category": "Productivity",
+    "policy": {"installation":"AVAILABLE","authentication":"ON_INSTALL"}
+  }]
+}

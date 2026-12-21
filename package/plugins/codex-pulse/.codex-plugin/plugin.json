@@ -1,0 +1,19 @@
+{
+  "name": "codex-pulse",
+  "version": "1.2.1",
+  "description": "Windows 本地用量面板，查看 Codex 会话、额度、模型与任务进度。",
+  "author": {"name":"Pulse 本地工具"},
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Codex Pulse",
+    "shortDescription": "跟踪用量、缓存命中、任务进度和额度",
+    "longDescription": "在 Codex 右侧内置浏览器显示会话任务、用量和实时指标。读取本地记录，无需 API 密钥。",
+    "developerName": "Pulse 本地工具",
+    "category": "Productivity",
+    "capabilities": ["Read","Interactive"],
+    "brandColor": "#3864ED",
+    "logo": "./web/pulse.svg",
+    "composerIcon": "./web/pulse.svg",
+    "defaultPrompt": ["在右侧打开 Codex Pulse", "显示 Codex Pulse 用量概览", "用 Codex Pulse 查看本周额度和缓存命中率"]
+  }
+}
