@@ -4,7 +4,9 @@
 
 Local usage and task dashboard for Codex on Windows. Chinese interface, optional auto-open, no API key required.
 
-**[下载 Windows ZIP](https://github.com/LeonMMM/codex-pulse/archive/refs/heads/main.zip)**　·　[安装步骤](#安装)　·　[版本发布](https://github.com/LeonMMM/codex-pulse/releases)　·　[反馈与建议](https://github.com/LeonMMM/codex-pulse/issues/new/choose)
+**[下载 Windows 安装包 v1.2.1](https://github.com/LeonMMM/codex-pulse/releases/download/v1.2.1/Codex-Pulse-1.2.1-Windows.zip)**　·　[安装步骤](#安装)　·　[版本发布](https://github.com/LeonMMM/codex-pulse/releases)　·　[反馈与建议](https://github.com/LeonMMM/codex-pulse/issues/new/choose)
+
+**Quick start** — [Download the Windows ZIP](https://github.com/LeonMMM/codex-pulse/releases/download/v1.2.1/Codex-Pulse-1.2.1-Windows.zip), extract it, and run `更多选项\仅安装手动版.cmd` for manual mode. Restart Codex and type `@Codex Pulse Open the dashboard on the right`. The optional auto-open installer edits your personal Codex instructions.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/overview-dark.png">
@@ -31,7 +33,7 @@ Local usage and task dashboard for Codex on Windows. Chinese interface, optional
 ## 安装
 
 1. 在 Windows 上安装并登录 Codex 桌面端，先打开一次客户端。
-2. [下载 ZIP](https://github.com/LeonMMM/codex-pulse/archive/refs/heads/main.zip) 并**完整解压**。保留 `package` 目录及其内部文件。
+2. [下载 Windows 安装包](https://github.com/LeonMMM/codex-pulse/releases/download/v1.2.1/Codex-Pulse-1.2.1-Windows.zip) 并**完整解压**。保留 `package` 目录及其内部文件。
 3. 选择下表中的一个脚本，双击运行。看到安装成功后，完全退出再打开 Codex。
 
 | 想怎样使用 | 双击运行 | 如何打开 |
