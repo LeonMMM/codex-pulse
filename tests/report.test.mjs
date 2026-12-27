@@ -206,3 +206,33 @@ test('local HTTP server isolates the API by bearer, Host and Origin', async t =>
   assert.equal(data.metrics.count, 0)
   assert.deepEqual(data.sessions, [])
 })
+
+test('Token breakdown groups nested agents with their owner, respects filters and deduplicates',async()=>{
+ const sessions=[
+  session('root',{projectId:'one',projectName:'Web',title:'Design',events:[event('1',now),event('old',now-2*day)]}),
+  session('nested',{source:'agent',parent:'child',events:[event('2',now)]}),
+  session('child',{source:'agent',parent:'root',events:[event('3',now),event('2',now)]}),
+  session('another',{projectId:'one',projectName:'Web',cwd:'x',events:[event('4',now)]}),
+  session('else',{account:'b',events:[event('5',now)]})]
+ const r=await snapshot(sessions,{period:'24h'})
+ assert.equal(r.usage.projects.length,1)
+ assert.equal(r.usage.projects[0].total,440)
+ assert.equal(r.usage.projects[0].chats,2)
+ assert.equal(r.usage.chats[0].name,'Design')
+ assert.equal(r.usage.chats[0].agentTokens,220)
+ assert.equal(r.usage.chats[0].total,330)
+ const a=await snapshot(sessions,{source:'agent'})
+ assert.equal(a.usage.chats[0].total,220)
+ assert.equal(a.usage.projects[0].name,'Web')
+ for(const result of [r,a,await snapshot(sessions,{account:'all'})]){
+   for(const rows of Object.values(result.usage))for(const k of ['count','input','output','cached','total'])
+     assert.equal(rows.reduce((sum,row)=>sum+row[k],0),result.metrics[k])
+ }
+})
+test('same folder variants merge, separate same-named projects and orphan agents stay visible',async()=>{
+ const r=await snapshot(['C:/Dev/foo','c:/dev/Foo/','D:/Dev/foo'].map((cwd,i)=>session(String(i),{cwd,parent:'missing',events:[event('x'+i,now)]})))
+ assert.equal(r.usage.chats.length,3)
+ assert.deepEqual(r.usage.projects.map(p=>p.total),[220,110])
+ assert.notEqual(r.usage.projects[0].name,r.usage.projects[1].name)
+ assert.ok(!JSON.stringify(r.usage).includes('Dev/'))
+})

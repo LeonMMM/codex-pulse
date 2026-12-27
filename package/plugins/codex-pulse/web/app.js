@@ -83,7 +83,7 @@ function spark(values,col){
 function cards(){
   const r=state,m=r.metrics
   const rows=[
-    ['requests','请求次数',n(m.count),n(r.active)+' 个活跃会话','count','按已记录用量的模型请求统计，不等于消息条数'],
+    ['requests','请求次数',n(m.count),n(r.usage.chats.length)+' 个活跃对话','count','按已记录用量的模型请求统计，不等于消息条数'],
     ['token','Token 用量',compact(m.total),'输出 '+compact(m.output),'total','合计 '+n(m.total)+' · 输入 '+n(m.input)+' · 输出 '+n(m.output)],
     ['cache','缓存命中率',pct(m.hit),'命中 '+compact(m.cached),'hit','命中输入 '+n(m.cached)+' / 总输入 '+n(m.input)],
     ['cash','参考费用',money(m.cost),m.priced<m.count?'已计价 '+m.priced+' / '+m.count:'API 标准价','cost','美元估算，非订阅账单。仅计入有已知单价的请求']
@@ -173,6 +173,56 @@ function models(){
   return `<article class="models"><div class="section-head"><h2>模型明细</h2><div class="seg">${[['total','Token'],['cost','费用']].map(([k,v])=>`<button data-act="sort-${k}" class="${k===sortBy?'active':''}">${v}占比</button>`).join('')}</div></div>
   <div class="mix">${colored}</div><div class="scroll"><table><thead><tr><th>模型</th><th>Token</th><th>费用</th><th>${field}占比</th><th>命中率</th><th>首字耗时</th><th>健康</th></tr></thead><tbody>${rows}</tbody></table></div>${rows?'':blank('没有符合条件的模型请求')}</article>`
 }
+let dimension='chats',projectFilter='',pageIndex=0,expandedRow=''
+function tokenUsage(){
+  const {chats,projects}=state.usage
+  const byKey=new Map(projects.map(p=>[p.key,p]))
+  const selected=byKey.get(projectFilter)
+  const isProject=dimension==='projects'
+  const rows=isProject?projects:selected?chats.filter(c=>c.project===selected.key):chats
+  const total=selected?.total??state.metrics.total
+  const pages=Math.max(1,Math.ceil(rows.length/5))
+  pageIndex=Math.min(pageIndex,pages-1)
+  const tabs=[['chats','按对话'],['projects','按项目']].map(([key,name])=>
+    `<button data-act="usage-${key}" aria-pressed="${dimension===key}" class="${dimension===key?'active':''}">${name}</button>`).join('')
+  const items=rows.slice(pageIndex*5,pageIndex*5+5).map(r=>{
+    const share=total?100*r.total/total:0,open=expandedRow===r.key
+    const meta=isProject?n(r.chats)+' 个对话 · '+n(r.count)+' 次请求':
+      byKey.get(r.project).name+' · '+stamp(r.start)+' · '+r.key.slice(0,5)
+    const info='输入 '+n(r.input)+'（含缓存 '+n(r.cached)+'） · 输出 '+n(r.output)+' · '+n(r.count)+' 次请求'+
+      (r.agentTokens?' · 其中子智能体 '+n(r.agentTokens)+' Token':'')
+    return `<button class="usage-row" data-act="usage-row-${r.key}" ${isProject?'':('aria-expanded="'+open+'"')}>
+      <span class="usage-title">${icon(isProject?'folder':'side',14)}<b>${esc(r.name)}</b></span>
+      <strong>${n(r.total)}</strong><span class="usage-share">${share>0&&share<.1?'&lt;0.1%':pct(share)}</span>
+      ${icon(isProject?'arrow':open?'up':'down',14)}
+      <span class="usage-meta">${esc(meta)}</span>
+      <span class="track"><i style="width:${clamp(share)}%"></i></span>
+      ${open?`<span class="usage-extra">${esc(r.name)}<br>${esc(meta)}<br>${esc(info)}</span>`:''}
+    </button>`
+  }).join('')
+  return `<article class="token-usage"><div class="section-head"><h2>Token 分类</h2><div class="seg">${tabs}</div></div>
+    ${selected?`<button class="usage-back" data-act="usage-projects">‹ 全部项目</button> <b class="usage-selected">${esc(selected.name)}</b>`:''}
+    <div class="usage-caption">${n(rows.length)} 个${isProject?'项目':'对话'} · ${n(total)} Token · ${selected?'项目内占比':'总量占比'}</div>
+    ${selected?`<div class="usage-caption">输入 ${n(selected.input)}（含缓存 ${n(selected.cached)}） · 输出 ${n(selected.output)}</div>`:''}${items||blank('当前筛选范围暂无用量')}
+    <div class="usage-bottom"><span>${isProject?'点项目查看所属对话':'含关联子智能体 · 点对话看明细'}</span>
+    ${pages>1?`<div><button data-act="usage-prev" aria-label="上一页" ${pageIndex?'':'disabled'}>‹</button>${pageIndex+1} / ${pages}<button data-act="usage-next" aria-label="下一页" ${pageIndex+1===pages?'disabled':''}>›</button></div>`:''}</div></article>`
+}
+function usageAction(act){
+  if(act==='usage-prev'||act==='usage-next'){
+    pageIndex+=act==='usage-prev'?-1:1
+    expandedRow=''
+  }else if(act.startsWith('usage-row-')&&dimension==='chats'){
+    const key=act.slice(10)
+    expandedRow=expandedRow===key?'':key
+  }else{
+    projectFilter=act.startsWith('usage-row-')?act.slice(10):''
+    dimension=act==='usage-projects'?'projects':'chats'
+    pageIndex=0
+    expandedRow=''
+  }
+  render()
+}
+
 function overview(){
   const r=state
   const periods={week:r.weekFallback?'本周额度 · 暂用近 7 天':'本周额度周期',today:'今天','24h':'近 24 小时','7d':'近 7 天','30d':'近 30 天'}
@@ -182,7 +232,7 @@ function overview(){
     <div class="filters">${select('period',r.period,periods,'date','统计周期')}${select('source',r.source,origins,'filter','来源')}${select('account',r.account,accts,'user','账号')}</div></div>
     ${!r.sessions.length?'<div class="notice">还没有找到会话。完成一次本机 Codex 请求后，面板会自动更新。</div>':''}
     ${r.skipped?`<div class="notice">有 ${n(r.skipped)} 份会话文件无法读取，统计可能不完整。</div>`:''}
-    ${cards()}<section class="grid">${heat()}${quota()}${models()}${trends(r.chart)}</section>
+    ${cards()}<section class="grid">${tokenUsage()}${heat()}${quota()}${models()}${trends(r.chart)}</section>
     <footer><span>${r.demo?'演示数据 · 不读取本机会话':'仅本机记录 · 费用按 API 标准价估算'}${r.account==='all'&&r.selected?' · 额度与周期取账号 '+esc(r.selected.slice(0,6)):''}</span><button data-act="info">统计说明 ${icon('arrow',13)}</button></footer></div>`
 }
 function contextData(f){
@@ -295,6 +345,7 @@ async function refresh(manual=false){
 }
 function pick(key,value){
   if(key==='account')delete filters.session
+  if(key!=='session'){projectFilter='';pageIndex=0;expandedRow=''}
   if(value==='auto')delete filters[key]
   else filters[key]=value
   settingsOpen=false
@@ -311,6 +362,7 @@ document.addEventListener('click',async e=>{
   const act=b.dataset.act
   if(b.dataset.session){pick('session',b.dataset.session);window.scrollTo(0,0);return}
   if(!act)return
+  if(act.startsWith('usage-')){usageAction(act);return}
   if(act==='refresh'){refresh(true);return}
   if(act==='repo'){showProject=!showProject;sessionStorage.setItem('showProject',showProject?'yes':'no');drawHeader();return}
   if(act.startsWith('sort-')){sortBy=act.slice(5);render();return}

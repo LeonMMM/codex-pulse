@@ -19,7 +19,7 @@ export function example(now=Date.now()){
         reasoning:Math.floor(output*.27), duration:output*1000/(23+rnd()*47+Math.sin(j/2)*13),ttft:j%10?null:700+rnd()*2000})
     }
     const agent=i>0&&i<4
-    sessions.push({id,account,parent:agent?'demo-0':null,nickname:agent?['','Atlas','Nova','River'][i]:'',
+    sessions.push({id,account,title:["优化侧栏交互","整理接口文档","调整深色主题","排查构建错误","复核用量统计","实现日期筛选"][i%6],parent:agent?'demo-0':null,nickname:agent?['','Atlas','Nova','River'][i]:'',
       cwd:['orbit-studio','acme-web','console-ui'][i%3],branch:'feat/usage-panel',model,source:agent?'agent':i%3===1?'cli':'desktop',
       start,updated:end,status:i<=1?'running':'completed',errors:0,
       plan:[{step:'梳理数据源与事件格式',status:'completed'},{step:'实现会话统计与缓存分析',status:'completed'},

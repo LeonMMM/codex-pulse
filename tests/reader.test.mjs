@@ -171,3 +171,25 @@ test('only explicit plan entries, never tool payloads or chat, clear on new turn
   await appendFile(file, event(7, 'task_started', { turn_id: 'b' }))
   assert.deepEqual((await reader.scan()).sessions[0].plan, [])
 })
+
+test('desktop titles and project ID take precedence over the most specific folder match',async t=>{
+ const {reader,file,archive}=await fixture(t)
+ const {DatabaseSync}=await import('node:sqlite')
+ const db=new DatabaseSync(join(archive,'..','state_5.sqlite'))
+ try{
+   db.exec(`CREATE TABLE threads(id TEXT,title TEXT,project_id TEXT);
+     CREATE TABLE projects(id TEXT,name TEXT);
+     CREATE TABLE project_roots(project_id TEXT,path TEXT);
+     INSERT INTO projects VALUES('a','One'),('b','Two');
+     INSERT INTO project_roots VALUES('a','C:/Dev'),('b','C:/Dev/Inner');
+     INSERT INTO threads VALUES('root','改进页面','a');`)
+   await writeFile(file,meta({cwd:'c:/DEV/inner/web'})+direct(1))
+   const first=(await reader.scan()).sessions[0]
+   assert.equal(first.projectName,'One')
+   assert.equal(first.title,'改进页面')
+   db.exec("UPDATE threads SET project_id=NULL,title='token=demo'")
+   const second=(await reader.scan()).sessions[0]
+   assert.equal(second.projectName,'Two')
+   assert.equal(second.title,undefined)
+ }finally{db.close()}
+})

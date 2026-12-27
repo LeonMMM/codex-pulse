@@ -2,11 +2,11 @@
 
 在 Windows 版 Codex 的对话右侧，查看**还剩多少额度、任务做到哪一步、哪些模型用了最多 Token**。
 
-Local usage and task dashboard for Codex on Windows. Chinese interface, optional auto-open, no API key required.
+Local usage and task dashboard for Codex on Windows. Compare token usage by conversation and project. Chinese interface, optional auto-open, no API key required.
 
-**[下载 Windows 安装包 v1.2.1](https://github.com/LeonMMM/codex-pulse/releases/download/v1.2.1/Codex-Pulse-1.2.1-Windows.zip)**　·　[安装步骤](#安装)　·　[版本发布](https://github.com/LeonMMM/codex-pulse/releases)　·　[反馈与建议](https://github.com/LeonMMM/codex-pulse/issues/new/choose)
+**[下载 Windows 安装包 v1.3.0](https://github.com/LeonMMM/codex-pulse/releases/download/v1.3.0/Codex-Pulse-1.3.0-Windows.zip)**　·　[安装步骤](#安装)　·　[版本发布](https://github.com/LeonMMM/codex-pulse/releases)　·　[反馈与建议](https://github.com/LeonMMM/codex-pulse/issues/new/choose)
 
-**Quick start** — [Download the Windows ZIP](https://github.com/LeonMMM/codex-pulse/releases/download/v1.2.1/Codex-Pulse-1.2.1-Windows.zip), extract it, and run `更多选项\仅安装手动版.cmd` for manual mode. Restart Codex and type `@Codex Pulse Open the dashboard on the right`. The optional auto-open installer edits your personal Codex instructions.
+**Quick start** — [Download the Windows ZIP](https://github.com/LeonMMM/codex-pulse/releases/download/v1.3.0/Codex-Pulse-1.3.0-Windows.zip), extract it, and run `更多选项\仅安装手动版.cmd` for manual mode. Restart Codex and type `@Codex Pulse Open the dashboard on the right`. The optional auto-open installer edits your personal Codex instructions.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/overview-dark.png">
@@ -14,6 +14,20 @@ Local usage and task dashboard for Codex on Windows. Chinese interface, optional
 </picture>
 
 所有截图均为模拟数据。可单独查看 [浅色概览](docs/images/overview-light.png) 和 [深色概览](docs/images/overview-dark.png)。
+
+## v1.3.0 新增对话与项目用量
+
+打开 **用量 → Token 分类**，按消耗从高到低查看各对话或项目的 Token 数量和占比。
+
+- **按对话**　点击对话查看输入、输出、缓存和关联子智能体的消耗。子智能体用量计入主对话，找不到父对话时单列。
+- **按项目**　点击项目查看其中的对话和项目内占比。优先使用 Codex 项目标识，其次匹配项目根目录，最后按工作目录归类。
+
+<p align="center">
+  <img src="docs/images/usage-projects.png" alt="按项目查看 Token 消耗和占比" width="42%">
+  <img src="docs/images/usage-chats.png" alt="深色主题下按对话查看 Token 消耗和占比" width="35%">
+</p>
+
+对话标题来自本机元数据，缺少标题时显示时间和短编号。分享截图前请遮盖敏感内容。
 
 ## 在对话里能看到什么
 
@@ -32,8 +46,10 @@ Local usage and task dashboard for Codex on Windows. Chinese interface, optional
 
 ## 安装
 
+如已安装旧版，解压新包后重新运行对应模式的安装脚本，再重启 Codex。
+
 1. 在 Windows 上安装并登录 Codex 桌面端，先打开一次客户端。
-2. [下载 Windows 安装包](https://github.com/LeonMMM/codex-pulse/releases/download/v1.2.1/Codex-Pulse-1.2.1-Windows.zip) 并**完整解压**。保留 `package` 目录及其内部文件。
+2. [下载 Windows 安装包](https://github.com/LeonMMM/codex-pulse/releases/download/v1.3.0/Codex-Pulse-1.3.0-Windows.zip) 并**完整解压**。保留 `package` 目录及其内部文件。
 3. 选择下表中的一个脚本，双击运行。看到安装成功后，完全退出再打开 Codex。
 
 | 想怎样使用 | 双击运行 | 如何打开 |

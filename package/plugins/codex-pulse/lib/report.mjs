@@ -1,3 +1,4 @@
+import {folderKey} from './reader.mjs'
 import path from 'node:path'
 import { createHash } from 'node:crypto'
 import { open } from 'node:fs/promises'
@@ -93,6 +94,50 @@ export async function gitBranch(cwd){
   }
   return ''
 }
+function usageGroups(scoped){
+  const index=new Map(scoped.map(s=>[s.id,s]))
+  const projects=new Map(), chats=new Map(), owners=new Map()
+  const totals=()=>({count:0,input:0,output:0,cached:0,total:0})
+  function add(s,e){
+    let pair=owners.get(s)
+    if(!pair){
+      let root=s
+      const visited=new Set()
+      while(root.parent && !visited.has(root.id)){
+        const parent=index.get(root.parent)
+        if(!parent||parent.account!==root.account&&![root.account,parent.account].includes('unknown'))break
+        visited.add(root.id)
+        root=parent
+      }
+      const id=root.projectId?'project:'+root.projectId:'folder:'+folderKey(root.cwd)
+      if(!projects.has(id))projects.set(id,{...totals(),key:keyOf({id}),name:root.projectName||projectOf(root),chats:0})
+      const project=projects.get(id)
+      if(!chats.has(root.id)){
+        project.chats++
+        chats.set(root.id,{...totals(),key:keyOf(root),name:root.title||root.nickname||'对话',start:root.start||root.updated,
+          project:project.key,agentTokens:0})
+      }
+      pair=[project,chats.get(root.id)]
+      owners.set(s,pair)
+    }
+    for(const row of pair){
+      row.count++
+      for(const field of ['total','input','output','cached'])row[field]+=e[field]||0
+    }
+    if(s.source==='agent'||s.parent)pair[1].agentTokens+=e.total||0
+  }
+  function result(){
+    const sorted=map=>[...map.values()].sort((a,b)=>b.total-a.total||a.key.localeCompare(b.key))
+    const names=new Set(),dups=new Set()
+    for(const p of projects.values()){
+      if(names.has(p.name))dups.add(p.name)
+      names.add(p.name)
+    }
+    for(const p of projects.values())if(dups.has(p.name))p.name+=' · '+p.key.slice(0,5)
+    return {projects:sorted(projects),chats:sorted(chats)}
+  }
+  return {add,result}
+}
 export async function report(data,options={},now=Date.now()){
   const sessions=[...data.sessions].sort((a,b)=>b.updated-a.updated)
   const roots=sessions.filter(s=>!s.parent)
@@ -118,12 +163,13 @@ export async function report(data,options={},now=Date.now()){
   const metrics=group(),models=new Map(),seen=new Set(),days=new Map(),points=[]
   const tiles=Array.from({length:32},group)
   for(let d=localDay(start);d<=now;d=offset(d,1))days.set(d,Array(24).fill(0))
-  const activeSessions=new Set()
+  const activeSessions=new Set(),usage=usageGroups(scoped)
   let first=null
   for(const s of filtered)for(const e of s.events){
     if(e.t<start||e.t>now|| (e.id && seen.has(e.id)))continue
     if(e.id)seen.add(e.id)
     activeSessions.add(s.id)
+    usage.add(s,e)
     const name=e.model||s.model||'未知模型'
     if(!models.has(name))models.set(name,{...group(),name})
     const cost=estimate({...e,model:name})
@@ -150,6 +196,6 @@ export async function report(data,options={},now=Date.now()){
   }:null
   return {now,account,accounts,source,period,start,first,weekFallback:period==='week'&&!hasWindow,
     selected,limits,metrics:finish(metrics), models:[...models.values()].map(finish).sort((a,b)=>b.total-a.total),
-    active:activeSessions.size,tiles:tiles.map(finish),days:[...days].map(([t,hours])=>({t,hours})),
+    usage:usage.result(),active:activeSessions.size,tiles:tiles.map(finish),days:[...days].map(([t,hours])=>({t,hours})),
     chart,focus:focusData,sessions:scoped.map(shortSession),skipped:data.skipped||0,demo:!!data.demo}
 }

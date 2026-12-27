@@ -350,6 +350,41 @@ function snapshot(files) {
   return [...threads.values()]
 }
 
+// Enrich known session IDs only. Missing or incompatible desktop tables are optional.
+async function enrich(home,sessions) {
+  if(!sessions.length)return
+  let db
+  try {
+    const file=(await readdir(home)).filter(n=>/^state_\d+\.sqlite$/.test(n))
+      .sort((a,b)=>b.localeCompare(a,'en',{numeric:true}))[0]
+    if(!file)return
+    const {DatabaseSync}=await import('node:sqlite')
+    db=new DatabaseSync(join(home,file),{readOnly:true})
+    const projects=new Map(), roots=[]
+    try{
+      for(const p of db.prepare('SELECT id, name FROM projects').all())projects.set(p.id,label(p.name,90))
+      for(const p of db.prepare('SELECT project_id, path FROM project_roots').all()){
+        if(p.path&&projects.has(p.project_id))roots.push({id:p.project_id,path:folderKey(p.path)})
+      }
+      roots.sort((a,b)=>b.path.length-a.path.length)
+    }catch{}
+    let query
+    try {query=db.prepare('SELECT substr(title,1,100) AS title,project_id FROM threads WHERE id=?')}
+    catch {query=db.prepare('SELECT substr(title,1,100) AS title FROM threads WHERE id=?')}
+    for(const s of sessions){
+      const info=query.get(s.id)
+      const title=label(info?.title,90).trim()
+      if(title&&!/(?:sk-|gh[pousr]_|Bearer\s|[\w.-]+@\w)|(?:password|secret|token|key)\s*[:=]/i.test(title))s.title=title
+      const folder=folderKey(s.cwd)
+      const id=info?.project_id||roots.find(r=>r.path&&(folder===r.path||folder.startsWith(r.path+'/')))?.id
+      if(id){s.projectId=id;s.projectName=projects.get(id)}
+    }
+  }catch{}finally{db?.close()}
+}
+export function folderKey(cwd){
+  return (cwd||'').replaceAll('\\','/').replace(/^\/\/\?\//,'').replace(/\/+$/,'').toLowerCase()
+}
+
 export class Reader {
   #home
   #files = new Map()
@@ -384,6 +419,8 @@ export class Reader {
     await visit(join(this.#home, 'sessions'))
     await visit(join(this.#home, 'archived_sessions'))
     this.#files = files
-    return { sessions: snapshot(files), skipped }
+    const sessions=snapshot(files)
+    await enrich(this.#home,sessions)
+    return { sessions, skipped }
   }
 }
